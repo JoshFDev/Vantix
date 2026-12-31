@@ -17,7 +17,8 @@
 - **RBAC:** `MembershipRole` (`owner`, `admin`, `member`) stored on memberships, enforced with `@Roles(...)` + `RolesGuard`. Owners manage roles/invitations; admins can manage invitations and remove members (not owners/admins). Invitation tokens are random, stored hashed, time-limited, revocable, and accepted by the authenticated invited email.
 - **Audit:** `audit_logs` is tenant-owned and RLS-protected. Auth/org flows record key actions (register/login/logout/switch, invitation create/accept/revoke, member role/remove). `GET /api/audit/logs` is restricted to `owner/admin`.
 - **Hardening:** global rate limiting via `@nestjs/throttler` (default + stricter auth endpoints). Invitation onboarding supports new users via `POST /api/auth/register-invitation`.
-- **Async & realtime (later phases):** BullMQ + Redis for jobs, Socket.IO for realtime events.
+- **Async jobs:** BullMQ + Redis (`JobsModule`) provide background processing. `NotificationsModule` enqueues `notification.dispatch` jobs; the processor handles delivery and can fan out to realtime.
+- **Realtime:** Socket.IO gateway (`/realtime`) authenticates the access JWT on connection, joins the client to `org:<organizationId>`, and emits tenant-scoped events (e.g. `notification.created`).
 
 ## Implemented domain modules
 
@@ -25,6 +26,7 @@
 - Users (`apps/api/src/modules/users`): global identity directory
 - Organizations (`apps/api/src/modules/organizations`): current org, members, role changes, removal, invitations (create/list/revoke/accept)
 - Audit (`apps/api/src/modules/audit`): tenant audit log listing
+- Requests (`apps/api/src/modules/requests`): tenant-owned requests with submit/approve/reject/cancel flow, RBAC, audit and notifications
 
 ## Planned domain modules (later phases)
 - Workflows

@@ -60,6 +60,19 @@ interface FakeAuditLog {
   createdAt: Date;
 }
 
+interface FakeRequest {
+  id: string;
+  organizationId: string;
+  title: string;
+  description: string | null;
+  status: 'draft' | 'pending_approval' | 'approved' | 'rejected' | 'cancelled';
+  createdById: string;
+  decidedById: string | null;
+  decidedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 function uniqueError(): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
     code: 'P2002',
@@ -78,6 +91,7 @@ export class FakePrismaService {
   refreshTokens: FakeRefreshToken[] = [];
   invitations: FakeInvitation[] = [];
   auditLogs: FakeAuditLog[] = [];
+  requests: FakeRequest[] = [];
   contextCalls: string[] = [];
 
   private currentOrganizationId: string | null = null;
@@ -437,4 +451,80 @@ export class FakePrismaService {
       });
     },
   };
+
+  request = {
+    create: async (args: {
+      data: Omit<FakeRequest, 'id' | 'createdAt' | 'updatedAt' | 'decidedById' | 'decidedAt'> & {
+        decidedById?: string | null;
+        decidedAt?: Date | null;
+      };
+    }) => {
+      const now = new Date();
+      const row: FakeRequest = {
+        id: randomUUID(),
+        organizationId: args.data.organizationId,
+        title: args.data.title,
+        description: args.data.description ?? null,
+        status: args.data.status,
+        createdById: args.data.createdById,
+        decidedById: args.data.decidedById ?? null,
+        decidedAt: args.data.decidedAt ?? null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.requests.push(row);
+      return row;
+    },
+    findMany: async (args: {
+      where: { organizationId: string };
+      include?: {
+        createdBy?: { select?: Record<string, boolean> };
+        decidedBy?: { select?: Record<string, boolean> };
+      };
+      orderBy?: { createdAt?: 'desc' | 'asc' };
+    }) => {
+      const rows = this.filtered(this.requests).filter(
+        (r) => r.organizationId === args.where.organizationId,
+      );
+      return rows
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .map((r) => this.withRequestInclude(r, args.include));
+    },
+    findUnique: async (args: {
+      where: { id: string };
+      include?: {
+        createdBy?: { select?: Record<string, boolean> };
+        decidedBy?: { select?: Record<string, boolean> };
+      };
+    }) => {
+      const row = this.isolated(this.requests.find((r) => r.id === args.where.id));
+      if (!row) return null;
+      return this.withRequestInclude(row, args.include);
+    },
+    update: async (args: { where: { id: string }; data: Partial<FakeRequest> }) => {
+      const row = this.requests.find((r) => r.id === args.where.id);
+      if (!row) throw new Error('Request not found');
+      Object.assign(row, args.data, { updatedAt: new Date() });
+      return row;
+    },
+  };
+
+  private withRequestInclude(
+    row: FakeRequest,
+    include?: {
+      createdBy?: { select?: Record<string, boolean> };
+      decidedBy?: { select?: Record<string, boolean> };
+    },
+  ) {
+    const result: Record<string, unknown> = { ...row };
+    if (include?.createdBy) {
+      const user = this.users.find((u) => u.id === row.createdById);
+      result.createdBy = user ? { id: user.id, email: user.email } : null;
+    }
+    if (include?.decidedBy) {
+      const user = row.decidedById ? this.users.find((u) => u.id === row.decidedById) : null;
+      result.decidedBy = user ? { id: user.id, email: user.email } : null;
+    }
+    return result;
+  }
 }

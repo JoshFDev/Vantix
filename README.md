@@ -41,6 +41,8 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) in E
 - Phase 5 (Auth & tenant isolation): JWT + Passport + Argon2, refresh-token rotation/revocation, registration/login/me/refresh/logout, `users`/`organizations`/`refresh_tokens` services, PostgreSQL RLS with transaction-local tenant context, centralized error filter, and unit/e2e tests.
 - Phase 6 (RBAC & organizations): role-based access (`owner`/`admin`/`member`), organization member management, invitation tokens (create/list/revoke/accept), tenant switching, and RLS-protected `organization_invitations`.
 - Phase 7 (Audit & auth hardening): tenant-scoped audit logs (`audit_logs` + RLS), audit trail for auth/org actions, invitation-based registration (`/api/auth/register-invitation`), audit log endpoint for admins, and global API rate limiting via Nest Throttler.
+- Phase 8 (Async/realtime foundation): Redis + BullMQ jobs infrastructure (`notifications` queue + processor), Socket.IO `/realtime` gateway with JWT auth and per-organization rooms (`org:<organizationId>`), and invitation events enqueued/emitted through the pipeline.
+- Phase 9 (Requests module): tenant-owned `requests` with RLS, create/list/detail + submit/approve/reject/cancel flow, RBAC (members create/submit own; owner/admin decide), audit trail and notification/realtime events.
 
 ## Local development
 

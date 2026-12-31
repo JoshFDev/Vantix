@@ -17,6 +17,14 @@ enum MembershipRole {
   member
 }
 
+enum RequestStatus {
+  draft
+  pending_approval
+  approved
+  rejected
+  cancelled
+}
+
 model Organization {
   id            String                   @id @default(uuid()) @db.Uuid
   name          String
@@ -27,6 +35,7 @@ model Organization {
   refreshTokens RefreshToken[]
   invitations   OrganizationInvitation[]
   auditLogs     AuditLog[]
+  requests      Request[]
 
   @@map("organizations")
 }
@@ -42,6 +51,8 @@ model User {
   refreshTokens   RefreshToken[]
   sentInvitations OrganizationInvitation[] @relation("InvitationInvitedBy")
   auditLogs       AuditLog[]
+  requestsCreated Request[]                @relation("RequestCreatedBy")
+  requestsDecided Request[]                @relation("RequestDecidedBy")
 
   @@map("users")
 }
@@ -111,4 +122,24 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@index([actorUserId])
   @@map("audit_logs")
+}
+
+model Request {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  title          String
+  description    String?
+  status         RequestStatus @default(draft)
+  createdById    String        @map("created_by_id") @db.Uuid
+  decidedById    String?       @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?     @map("decided_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User          @relation("RequestCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  decidedBy      User?         @relation("RequestDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([createdById])
+  @@map("requests")
 }

@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { OrganizationsService } from '../organizations/organizations.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { UsersService } from '../users/users.service';
 import { FakePrismaService } from '../../../test/fake-prisma';
 import { AuthService } from './auth.service';
@@ -30,7 +31,7 @@ describe('AuthService', () => {
     service = new AuthService(
       prisma,
       new UsersService(prisma),
-      new OrganizationsService(prisma, audit),
+      new OrganizationsService(prisma, audit, new NotificationsService()),
       jwt,
       new ConfigService(TEST_CONFIG),
       audit,

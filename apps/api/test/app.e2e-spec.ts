@@ -37,6 +37,9 @@ describe('Vantix API (e2e)', () => {
       JWT_ACCESS_TTL: '15m',
       JWT_REFRESH_TTL: '7d',
       CORS_ORIGIN: 'http://localhost:4200',
+      REDIS_HOST: 'localhost',
+      REDIS_PORT: 6379,
+      REDIS_PASSWORD: '',
     });
     await app.init();
   });
@@ -361,6 +364,110 @@ describe('Vantix API (e2e)', () => {
         .post('/api/auth/register-invitation')
         .send({ token: invite.body.token, password: 'StrongPassword123!' })
         .expect(409);
+    });
+  });
+
+  describe('requests', () => {
+    it('creates, submits and approves a request', async () => {
+      const server = app.getHttpServer();
+      const owner = await request(server)
+        .post('/api/auth/register')
+        .send({
+          email: 'req-owner@acme.io',
+          password: 'StrongPassword123!',
+          organizationName: 'Req Corp',
+          organizationSlug: 'req-corp',
+        })
+        .expect(201);
+
+      const created = await request(server)
+        .post('/api/requests')
+        .set('Authorization', `Bearer ${owner.body.accessToken}`)
+        .send({ title: 'New laptop', description: 'For dev work' })
+        .expect(201);
+      expect(created.body.status).toBe('draft');
+
+      const submitted = await request(server)
+        .post(`/api/requests/${created.body.id}/submit`)
+        .set('Authorization', `Bearer ${owner.body.accessToken}`)
+        .expect(201);
+      expect(submitted.body.status).toBe('pending_approval');
+
+      const approved = await request(server)
+        .post(`/api/requests/${created.body.id}/approve`)
+        .set('Authorization', `Bearer ${owner.body.accessToken}`)
+        .expect(201);
+      expect(approved.body.status).toBe('approved');
+
+      const list = await request(server)
+        .get('/api/requests')
+        .set('Authorization', `Bearer ${owner.body.accessToken}`)
+        .expect(200);
+      expect(list.body).toHaveLength(1);
+      expect(list.body[0].title).toBe('New laptop');
+    });
+
+    it('enforces RBAC and status transitions', async () => {
+      const server = app.getHttpServer();
+      const owner = await request(server)
+        .post('/api/auth/register')
+        .send({
+          email: 'req-owner2@acme.io',
+          password: 'StrongPassword123!',
+          organizationName: 'Req2',
+          organizationSlug: 'req-2',
+        })
+        .expect(201);
+      const member = await request(server)
+        .post('/api/auth/register')
+        .send({
+          email: 'req-member@acme.io',
+          password: 'StrongPassword123!',
+          organizationName: 'ReqM',
+          organizationSlug: 'req-m',
+        })
+        .expect(201);
+
+      // invite member into owner's org
+      const invite = await request(server)
+        .post('/api/organizations/invitations')
+        .set('Authorization', `Bearer ${owner.body.accessToken}`)
+        .send({ email: 'req-member@acme.io', role: 'member' })
+        .expect(201);
+      await request(server)
+        .post('/api/organizations/invitations/accept')
+        .set('Authorization', `Bearer ${member.body.accessToken}`)
+        .send({ token: invite.body.token })
+        .expect(200);
+      const switched = await request(server)
+        .post('/api/auth/switch-organization')
+        .set('Authorization', `Bearer ${member.body.accessToken}`)
+        .send({ organizationId: owner.body.organization.id })
+        .expect(200);
+
+      const created = await request(server)
+        .post('/api/requests')
+        .set('Authorization', `Bearer ${switched.body.accessToken}`)
+        .send({ title: 'Vacation request' })
+        .expect(201);
+
+      await request(server)
+        .post(`/api/requests/${created.body.id}/submit`)
+        .set('Authorization', `Bearer ${switched.body.accessToken}`)
+        .expect(201);
+
+      // member cannot approve
+      await request(server)
+        .post(`/api/requests/${created.body.id}/approve`)
+        .set('Authorization', `Bearer ${switched.body.accessToken}`)
+        .expect(403);
+
+      // owner can reject
+      const rejected = await request(server)
+        .post(`/api/requests/${created.body.id}/reject`)
+        .set('Authorization', `Bearer ${owner.body.accessToken}`)
+        .expect(201);
+      expect(rejected.body.status).toBe('rejected');
     });
   });
 });

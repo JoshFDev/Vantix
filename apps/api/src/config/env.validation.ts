@@ -45,6 +45,18 @@ export class ApiConfig {
   @IsOptional()
   @IsString()
   CORS_ORIGIN = 'http://localhost:4200';
+
+  @IsString()
+  REDIS_HOST = 'localhost';
+
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  REDIS_PORT = 6379;
+
+  @IsOptional()
+  @IsString()
+  REDIS_PASSWORD = '';
 }
 
 export function validateEnv(config: Record<string, unknown>): ApiConfig {

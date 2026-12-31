@@ -10,6 +10,7 @@ import { MembershipRole, Prisma } from '@prisma/client';
 import { PrismaService, PrismaTransactionClient } from '../../infra/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/auth.types';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -19,6 +20,7 @@ export class OrganizationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async createWithOwner(
@@ -224,6 +226,16 @@ export class OrganizationsService {
         tx,
       );
       return created;
+    });
+
+    await this.notifications.dispatch({
+      organizationId,
+      type: 'organization.invitation.created',
+      payload: {
+        invitationId: invitation.id,
+        email: invitation.email,
+        role: invitation.role,
+      },
     });
 
     return {

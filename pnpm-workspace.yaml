@@ -12,3 +12,6 @@ allowBuilds:
   "@prisma/engines": true
   "prisma": true
   "argon2": true
+
+minimumReleaseAgeExclude:
+  - bullmq@6.9.13
