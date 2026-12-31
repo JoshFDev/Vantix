@@ -1,5 +1,14 @@
 import { plainToInstance } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, Min, validateSync } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  Min,
+  validateSync,
+} from 'class-validator';
 
 export class ApiConfig {
   @IsInt()
@@ -12,6 +21,11 @@ export class ApiConfig {
 
   @IsIn(['development', 'test', 'production'])
   NODE_ENV = 'development';
+
+  @Matches(/^postgres(ql)?:\/\//, {
+    message: 'DATABASE_URL must be a PostgreSQL connection string',
+  })
+  DATABASE_URL = '';
 
   @IsOptional()
   @IsString()

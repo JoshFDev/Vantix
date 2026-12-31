@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { AppService, StatusResponse } from './app.service';
+import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
+import { AppService, DatabaseStatusResponse, StatusResponse } from './app.service';
 
 @ApiTags('health')
 @Controller()
@@ -11,5 +11,12 @@ export class AppController {
   @ApiOkResponse({ type: StatusResponse })
   getHealth(): StatusResponse {
     return this.appService.getStatus();
+  }
+
+  @Get('health/db')
+  @ApiOkResponse({ type: DatabaseStatusResponse })
+  @ApiServiceUnavailableResponse({ description: 'Database unavailable' })
+  getDatabaseHealth(): Promise<DatabaseStatusResponse> {
+    return this.appService.getDatabaseStatus();
   }
 }

@@ -3,11 +3,11 @@
   "root": "C:/Users/jaboy/OneDrive/Escritorio/Vantix/apps/web",
   "modules": {
     "client": {
-      "/init-compiler.js": "06ce7965af2ab9926ee00dd96083a3b3442447af",
-      "/init-testbed.js": "9104d775e8b26deaeead02ae56339f17328d188c",
-      "/chunk-CGZBV6BD.js": "7dbad541a460494b8a5f93cb94621389fa92c7fd",
-      "/vitest-mock-patch.js": "0007d571f0976b2322169bfbe9f3f2f16e8341f2",
-      "/src/app/app.spec.ts": "e32456594d984736cbd0c5f1fb68e9a5680d77a7"
+      "/init-compiler.js": "f712c491203ac9b890b569a28e75c07a05896f0d",
+      "/init-testbed.js": "a5d09bae2ccd4123ff71c95f266afc37f91aaafc",
+      "/chunk-CGZBV6BD.js": "f4653f9cee3489edb3bd9d56af9297503b171c52",
+      "/vitest-mock-patch.js": "33f5c022b1b666fff0df1127bd81082794b66015",
+      "/src/app/app.spec.ts": "8547cf2cff2a8b9c9cdb846dfa3ae2adf75b671a"
     }
   },
   "externalized": {

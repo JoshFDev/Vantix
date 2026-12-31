@@ -37,5 +37,16 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) in E
 - Phase 1 (foundation): pnpm monorepo, strict TypeScript base config, `@vantix/shared`.
 - Phase 2 (API foundation): `@vantix/api` with NestJS, strict TS, env validation, Swagger, ESLint/Prettier, Jest + Supertest.
 - Phase 3 (Web foundation): `@vantix/web` with Angular 22 (standalone, Vitest), strict TS, ESLint/Prettier, dev proxy to the API and health status screen.
+- Phase 4 (Database foundation): Prisma 6 + PostgreSQL, base multi-tenant schema (`organizations`, `users`, `memberships` with `organization_id`), initial migration, `PrismaService`, `/api/health/db`, and local Docker Compose for Postgres/Redis.
+
+## Local development
+
+```bash
+cp .env.example .env
+docker compose -f docker/docker-compose.yml up -d
+pnpm install
+pnpm --filter @vantix/api prisma:migrate
+pnpm dev
+```
 
 > The project is built incrementally. Functional modules are added only after the base is validated.

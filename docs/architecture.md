@@ -11,8 +11,8 @@
 - **Monorepo (pnpm workspaces):** `apps/*` for deployable apps, `packages/*` for shared code.
 - **Backend (NestJS):** modular monolith. Each business domain lives in its own module under `apps/api/src/modules/`.
 - **Frontend (Angular):** standalone app consuming the API.
-- **Database (PostgreSQL + Prisma):** shared database with `organization_id` on tenant-owned tables.
-- **Multi-tenancy:** PostgreSQL Row-Level Security (RLS) will enforce tenant isolation. The application will set tenant context per request/transaction (implemented in a later phase).
+- **Database (PostgreSQL + Prisma):** shared database with `organization_id` on tenant-owned tables. Prisma schema and migrations live in `apps/api/prisma`; `PrismaService` is provided globally via `PrismaModule` (`apps/api/src/infra/prisma`).
+- **Multi-tenancy:** PostgreSQL Row-Level Security (RLS) will enforce tenant isolation. The application will set tenant context per request/transaction (implemented in a later phase). The current foundation includes `organizations`, `users`, and `memberships` (with `organization_id`) plus RLS-ready UUID keys and indexes.
 - **Async & realtime (later phases):** BullMQ + Redis for jobs, Socket.IO for realtime events.
 
 ## Planned domain modules (later phases)
