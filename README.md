@@ -28,8 +28,13 @@ docs/        # Architecture and technical docs
 docker/      # Local infrastructure (Postgres/Redis)
 ```
 
+## Commit conventions
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/) in English (e.g. `feat(api): add health endpoint`, `fix(config): validate API port`, `chore: update pnpm workspace`).
+
 ## Status
 
-Phase 1 (foundation): monorepo initialization, NestJS + Angular scaffolding, Prisma + PostgreSQL connection.
+- Phase 1 (foundation): pnpm monorepo, strict TypeScript base config, `@vantix/shared`.
+- Phase 2 (API foundation): `@vantix/api` with NestJS, strict TS, env validation, Swagger, ESLint/Prettier, Jest + Supertest.
 
 > The project is built incrementally. Functional modules are added only after the base is validated.
