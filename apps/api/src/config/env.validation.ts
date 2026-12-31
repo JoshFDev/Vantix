@@ -7,6 +7,7 @@ import {
   Matches,
   Max,
   Min,
+  MinLength,
   validateSync,
 } from 'class-validator';
 
@@ -26,6 +27,20 @@ export class ApiConfig {
     message: 'DATABASE_URL must be a PostgreSQL connection string',
   })
   DATABASE_URL = '';
+
+  @IsString()
+  @MinLength(32)
+  JWT_ACCESS_SECRET = '';
+
+  @IsString()
+  @MinLength(32)
+  JWT_REFRESH_SECRET = '';
+
+  @Matches(/^\d+[smhd]$/)
+  JWT_ACCESS_TTL = '15m';
+
+  @Matches(/^\d+[smhd]$/)
+  JWT_REFRESH_TTL = '7d';
 
   @IsOptional()
   @IsString()
