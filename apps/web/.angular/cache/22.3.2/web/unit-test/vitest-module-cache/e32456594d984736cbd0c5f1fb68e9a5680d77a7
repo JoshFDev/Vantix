@@ -1,0 +1,217 @@
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-CGZBV6BD.js");
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/@fs/C:/Users/jaboy/OneDrive/Escritorio/Vantix/node_modules/.pnpm/@angular+common@22.3.4_@ang_d934b10dbc525d6a766f9b26832e29e9/node_modules/@angular/common/fesm2022/http.mjs", {"importedNames":["provideHttpClient"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/@fs/C:/Users/jaboy/OneDrive/Escritorio/Vantix/node_modules/.pnpm/@angular+common@22.3.4_@ang_d934b10dbc525d6a766f9b26832e29e9/node_modules/@angular/common/fesm2022/http-testing.mjs", {"importedNames":["HttpTestingController","provideHttpClientTesting"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/@fs/C:/Users/jaboy/OneDrive/Escritorio/Vantix/node_modules/.pnpm/@angular+core@22.3.4_@angular+compiler@22.3.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/testing.mjs", {"importedNames":["TestBed"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/@fs/C:/Users/jaboy/OneDrive/Escritorio/Vantix/node_modules/.pnpm/@angular+core@22.3.4_@angular+compiler@22.3.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["Component","inject"]});
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/@fs/C:/Users/jaboy/OneDrive/Escritorio/Vantix/node_modules/.pnpm/@angular+core@22.3.4_@angular+compiler@22.3.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/rxjs-interop.mjs", {"importedNames":["toSignal"]});
+const __vite_ssr_import_6__ = await __vite_ssr_import__("/@fs/C:/Users/jaboy/OneDrive/Escritorio/Vantix/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/dist/cjs/index.js", {"importedNames":["catchError","map","of"]});
+const __vite_ssr_import_7__ = await __vite_ssr_import__("/@fs/C:/Users/jaboy/OneDrive/Escritorio/Vantix/node_modules/.pnpm/@angular+common@22.3.4_@ang_d934b10dbc525d6a766f9b26832e29e9/node_modules/@angular/common/fesm2022/http.mjs", {"importedNames":["HttpClient"]});
+const __vite_ssr_import_8__ = await __vite_ssr_import__("/@fs/C:/Users/jaboy/OneDrive/Escritorio/Vantix/node_modules/.pnpm/@angular+core@22.3.4_@angular+compiler@22.3.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["Injectable","inject"]});
+const __vite_ssr_import_9__ = await __vite_ssr_import__("/@fs/C:/Users/jaboy/OneDrive/Escritorio/Vantix/node_modules/.pnpm/@angular+core@22.3.4_@angular+compiler@22.3.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs");
+const __vite_ssr_import_10__ = await __vite_ssr_import__("/@fs/C:/Users/jaboy/OneDrive/Escritorio/Vantix/node_modules/.pnpm/@angular+core@22.3.4_@angular+compiler@22.3.4_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs");
+
+// src/app/app.spec.ts
+
+
+
+// src/app/app.ts
+
+
+
+// src/app/core/api-health.service.ts
+
+
+
+var ApiHealthService = class _ApiHealthService {
+	http = (0,__vite_ssr_import_8__.inject)((0,__vite_ssr_import_7__.HttpClient));
+	getHealth() {
+		return this.http.get("/api/health");
+	}
+	static ɵfac = function ApiHealthService_Factory(__ngFactoryType__) {
+		return new (__ngFactoryType__ || _ApiHealthService)();
+	};
+	static ɵprov = /* @__PURE__ */ __vite_ssr_import_9__.ɵɵdefineInjectable({
+		token: _ApiHealthService,
+		factory: _ApiHealthService.ɵfac,
+		providedIn: "root"
+	});
+};
+(() => {
+	(typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_9__.ɵsetClassMetadata(ApiHealthService, [{
+		type: __vite_ssr_import_8__.Injectable,
+		args: [{ providedIn: "root" }]
+	}], null, null);
+})();
+// src/app/app.ts
+
+function App_Case_8_Template(rf, ctx) {
+	if (rf & 1) {
+		__vite_ssr_import_10__.ɵɵdomElementStart(0, "span", 3);
+		__vite_ssr_import_10__.ɵɵtext(1, "online");
+		__vite_ssr_import_10__.ɵɵdomElementEnd();
+	}
+}
+function App_Case_9_Template(rf, ctx) {
+	if (rf & 1) {
+		__vite_ssr_import_10__.ɵɵdomElementStart(0, "span", 4);
+		__vite_ssr_import_10__.ɵɵtext(1, "offline");
+		__vite_ssr_import_10__.ɵɵdomElementEnd();
+	}
+}
+function App_Case_10_Template(rf, ctx) {
+	if (rf & 1) {
+		__vite_ssr_import_10__.ɵɵdomElementStart(0, "span", 5);
+		__vite_ssr_import_10__.ɵɵtext(1, "checking…");
+		__vite_ssr_import_10__.ɵɵdomElementEnd();
+	}
+}
+var App = class _App {
+	apiHealth = (0,__vite_ssr_import_4__.inject)(ApiHealthService);
+	backendStatus = (0,__vite_ssr_import_5__.toSignal)(this.apiHealth.getHealth().pipe((0,__vite_ssr_import_6__.map)(() => "online"), (0,__vite_ssr_import_6__.catchError)(() => (0,__vite_ssr_import_6__.of)("offline"))), { initialValue: "loading" });
+	static ɵfac = function App_Factory(__ngFactoryType__) {
+		return new (__ngFactoryType__ || _App)();
+	};
+	static ɵcmp = /* @__PURE__ */ __vite_ssr_import_10__.ɵɵdefineComponent({
+		type: _App,
+		selectors: [["app-root"]],
+		decls: 14,
+		vars: 1,
+		consts: [
+			[1, "shell"],
+			[
+				"aria-live",
+				"polite",
+				1,
+				"status"
+			],
+			[1, "label"],
+			[
+				1,
+				"badge",
+				"online"
+			],
+			[
+				1,
+				"badge",
+				"offline"
+			],
+			[
+				1,
+				"badge",
+				"loading"
+			],
+			[
+				"href",
+				"/api/docs",
+				"target",
+				"_blank",
+				"rel",
+				"noopener"
+			]
+		],
+		template: function App_Template(rf, ctx) {
+			if (rf & 1) {
+				__vite_ssr_import_10__.ɵɵdomElementStart(0, "main", 0)(1, "h1");
+				__vite_ssr_import_10__.ɵɵtext(2, "Vantix");
+				__vite_ssr_import_10__.ɵɵdomElementEnd();
+				__vite_ssr_import_10__.ɵɵdomElementStart(3, "p");
+				__vite_ssr_import_10__.ɵɵtext(4, "Multi-tenant SaaS platform for workflows, requests, tasks and approvals.");
+				__vite_ssr_import_10__.ɵɵdomElementEnd();
+				__vite_ssr_import_10__.ɵɵdomElementStart(5, "section", 1)(6, "span", 2);
+				__vite_ssr_import_10__.ɵɵtext(7, "API status:");
+				__vite_ssr_import_10__.ɵɵdomElementEnd();
+				__vite_ssr_import_10__.ɵɵconditionalCreate(8, App_Case_8_Template, 2, 0, "span", 3)(9, App_Case_9_Template, 2, 0, "span", 4)(10, App_Case_10_Template, 2, 0, "span", 5);
+				__vite_ssr_import_10__.ɵɵdomElementEnd();
+				__vite_ssr_import_10__.ɵɵdomElementStart(11, "p")(12, "a", 6);
+				__vite_ssr_import_10__.ɵɵtext(13, "API documentation (Swagger)");
+				__vite_ssr_import_10__.ɵɵdomElementEnd()()();
+			};
+			if (rf & 2) {
+				let tmp_0_0;
+				__vite_ssr_import_10__.ɵɵadvance(8);
+				__vite_ssr_import_10__.ɵɵconditional((tmp_0_0 = ctx.backendStatus()) === "online" ? 8 : tmp_0_0 === "offline" ? 9 : 10);
+			}
+		},
+		styles: ["\n[_nghost-%COMP%] {\n  display: block;\n  min-height: 100vh;\n  font-family:\n    system-ui,\n    -apple-system,\n    sans-serif;\n  color: #1f2937;\n  background: #f9fafb;\n}\n.shell[_ngcontent-%COMP%] {\n  max-width: 48rem;\n  margin: 0 auto;\n  padding: 4rem 1.5rem;\n}\nh1[_ngcontent-%COMP%] {\n  margin: 0 0 0.5rem;\n  font-size: 2.5rem;\n}\n.status[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 0.5rem;\n  margin: 2rem 0;\n}\n.badge[_ngcontent-%COMP%] {\n  padding: 0.2rem 0.6rem;\n  border-radius: 999px;\n  font-size: 0.875rem;\n  font-weight: 600;\n}\n.online[_ngcontent-%COMP%] {\n  color: #065f46;\n  background: #d1fae5;\n}\n.offline[_ngcontent-%COMP%] {\n  color: #991b1b;\n  background: #fee2e2;\n}\n.loading[_ngcontent-%COMP%] {\n  color: #92400e;\n  background: #fef3c7;\n}"]
+	});
+};
+(() => {
+	(typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_10__.ɵsetClassMetadata(App, [{
+		type: __vite_ssr_import_4__.Component,
+		args: [{
+			selector: "app-root",
+			standalone: true,
+			template: `<main class="shell">
+  <h1>Vantix</h1>
+  <p>Multi-tenant SaaS platform for workflows, requests, tasks and approvals.</p>
+
+  <section class="status" aria-live="polite">
+    <span class="label">API status:</span>
+    @switch (backendStatus()) {
+      @case ('online') {
+        <span class="badge online">online</span>
+      }
+      @case ('offline') {
+        <span class="badge offline">offline</span>
+      }
+      @default {
+        <span class="badge loading">checking\u2026</span>
+      }
+    }
+  </section>
+
+  <p><a href="/api/docs" target="_blank" rel="noopener">API documentation (Swagger)</a></p>
+</main>
+`,
+			styles: ["/* src/app/app.css */\n:host {\n  display: block;\n  min-height: 100vh;\n  font-family:\n    system-ui,\n    -apple-system,\n    sans-serif;\n  color: #1f2937;\n  background: #f9fafb;\n}\n.shell {\n  max-width: 48rem;\n  margin: 0 auto;\n  padding: 4rem 1.5rem;\n}\nh1 {\n  margin: 0 0 0.5rem;\n  font-size: 2.5rem;\n}\n.status {\n  display: flex;\n  align-items: center;\n  gap: 0.5rem;\n  margin: 2rem 0;\n}\n.badge {\n  padding: 0.2rem 0.6rem;\n  border-radius: 999px;\n  font-size: 0.875rem;\n  font-weight: 600;\n}\n.online {\n  color: #065f46;\n  background: #d1fae5;\n}\n.offline {\n  color: #991b1b;\n  background: #fee2e2;\n}\n.loading {\n  color: #92400e;\n  background: #fef3c7;\n}\n"]
+		}]
+	}], null, null);
+})();
+(() => {
+	(typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_10__.ɵsetClassDebugInfo(App, {
+		className: "App",
+		filePath: "src/app/app.ts",
+		lineNumber: 14
+	});
+})();
+// src/app/app.spec.ts
+describe("App", () => {
+	let httpMock;
+	beforeEach(async () => {
+		await __vite_ssr_import_3__.TestBed.configureTestingModule({
+			imports: [App],
+			providers: [(0,__vite_ssr_import_1__.provideHttpClient)(), (0,__vite_ssr_import_2__.provideHttpClientTesting)()]
+		}).compileComponents();
+		httpMock = __vite_ssr_import_3__.TestBed.inject((0,__vite_ssr_import_2__.HttpTestingController));
+	});
+	afterEach(() => {
+		httpMock.verify();
+	});
+	it("should create the app", () => {
+		const fixture = __vite_ssr_import_3__.TestBed.createComponent(App);
+		expect(fixture.componentInstance).toBeTruthy();
+		httpMock.expectOne("/api/health").flush({ status: "ok" });
+	});
+	it("should render the Vantix title", async () => {
+		const fixture = __vite_ssr_import_3__.TestBed.createComponent(App);
+		fixture.detectChanges();
+		httpMock.expectOne("/api/health").flush({ status: "ok" });
+		await fixture.whenStable();
+		const compiled = fixture.nativeElement;
+		expect(compiled.querySelector("h1")?.textContent).toContain("Vantix");
+	});
+	it("should show API online when the health endpoint responds", async () => {
+		const fixture = __vite_ssr_import_3__.TestBed.createComponent(App);
+		fixture.detectChanges();
+		httpMock.expectOne("/api/health").flush({ status: "ok" });
+		await fixture.whenStable();
+		fixture.detectChanges();
+		const compiled = fixture.nativeElement;
+		expect(compiled.textContent).toContain("online");
+	});
+});
+//# debugId=96d8deeb-bbe6-59f0-8f44-8439532c5178
+//# sourceMappingURL=spec-app-app.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIkM6L1VzZXJzL2phYm95L09uZURyaXZlL0VzY3JpdG9yaW8vVmFudGl4L2FwcHMvd2ViL3NyYy9hcHAvYXBwLnNwZWMudHMiLHsidXJscyI6IjUiLCJpZHMiOiI2In0sWyI3IiwiOCIsIjkiLCIxMCIsIjExIiwiMTIiLCIxMyJdLFtdLFsiNyIsIjgiLCI5IiwiMTAiLCIxMSIsIjEyIiwiMTMiXSx7fSwiL2NodW5rLUNHWkJWNkJELmpzIiwiL0Bmcy9DOi9Vc2Vycy9qYWJveS9PbmVEcml2ZS9Fc2NyaXRvcmlvL1ZhbnRpeC9ub2RlX21vZHVsZXMvLnBucG0vQGFuZ3VsYXIrY29tbW9uQDIyLjMuNF9AYW5nX2Q5MzRiMTBkYmM1MjVkNmE3NjZmOWIyNjgzMmUyOWU5L25vZGVfbW9kdWxlcy9AYW5ndWxhci9jb21tb24vZmVzbTIwMjIvaHR0cC5tanMiLCIvQGZzL0M6L1VzZXJzL2phYm95L09uZURyaXZlL0VzY3JpdG9yaW8vVmFudGl4L25vZGVfbW9kdWxlcy8ucG5wbS9AYW5ndWxhcitjb21tb25AMjIuMy40X0BhbmdfZDkzNGIxMGRiYzUyNWQ2YTc2NmY5YjI2ODMyZTI5ZTkvbm9kZV9tb2R1bGVzL0Bhbmd1bGFyL2NvbW1vbi9mZXNtMjAyMi9odHRwLXRlc3RpbmcubWpzIiwiL0Bmcy9DOi9Vc2Vycy9qYWJveS9PbmVEcml2ZS9Fc2NyaXRvcmlvL1ZhbnRpeC9ub2RlX21vZHVsZXMvLnBucG0vQGFuZ3VsYXIrY29yZUAyMi4zLjRfQGFuZ3VsYXIrY29tcGlsZXJAMjIuMy40X3J4anNANy44LjIvbm9kZV9tb2R1bGVzL0Bhbmd1bGFyL2NvcmUvZmVzbTIwMjIvdGVzdGluZy5tanMiLCIvQGZzL0M6L1VzZXJzL2phYm95L09uZURyaXZlL0VzY3JpdG9yaW8vVmFudGl4L25vZGVfbW9kdWxlcy8ucG5wbS9AYW5ndWxhcitjb3JlQDIyLjMuNF9AYW5ndWxhcitjb21waWxlckAyMi4zLjRfcnhqc0A3LjguMi9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvY29yZS9mZXNtMjAyMi9jb3JlLm1qcyIsIi9AZnMvQzovVXNlcnMvamFib3kvT25lRHJpdmUvRXNjcml0b3Jpby9WYW50aXgvbm9kZV9tb2R1bGVzLy5wbnBtL0Bhbmd1bGFyK2NvcmVAMjIuMy40X0Bhbmd1bGFyK2NvbXBpbGVyQDIyLjMuNF9yeGpzQDcuOC4yL25vZGVfbW9kdWxlcy9AYW5ndWxhci9jb3JlL2Zlc20yMDIyL3J4anMtaW50ZXJvcC5tanMiLCIvQGZzL0M6L1VzZXJzL2phYm95L09uZURyaXZlL0VzY3JpdG9yaW8vVmFudGl4L25vZGVfbW9kdWxlcy8ucG5wbS9yeGpzQDcuOC4yL25vZGVfbW9kdWxlcy9yeGpzL2Rpc3QvY2pzL2luZGV4LmpzIl0=
+//# vitestSourceMap={"version":3,"mappings":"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","names":["\\u0275fac","\\u0275\\u0275domElementStart","\\u0275\\u0275text","\\u0275\\u0275domElementEnd","inject","\\u0275\\u0275conditionalCreate","\\u0275\\u0275advance","\\u0275\\u0275conditional"],"ignoreList":[],"sources":["app.spec.ts","app.ts","core/api-health.service.ts","app.html"],"sourcesContent":["import { provideHttpClient } from '@angular/common/http';\nimport { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';\nimport { TestBed } from '@angular/core/testing';\nimport { App } from './app';\n\ndescribe('App', () => {\n  let httpMock: HttpTestingController;\n\n  beforeEach(async () => {\n    await TestBed.configureTestingModule({\n      imports: [App],\n      providers: [provideHttpClient(), provideHttpClientTesting()],\n    }).compileComponents();\n\n    httpMock = TestBed.inject(HttpTestingController);\n  });\n\n  afterEach(() => {\n    httpMock.verify();\n  });\n\n  it('should create the app', () => {\n    const fixture = TestBed.createComponent(App);\n    expect(fixture.componentInstance).toBeTruthy();\n    httpMock.expectOne('/api/health').flush({ status: 'ok' });\n  });\n\n  it('should render the Vantix title', async () => {\n    const fixture = TestBed.createComponent(App);\n    fixture.detectChanges();\n    httpMock.expectOne('/api/health').flush({ status: 'ok' });\n    await fixture.whenStable();\n\n    const compiled = fixture.nativeElement as HTMLElement;\n    expect(compiled.querySelector('h1')?.textContent).toContain('Vantix');\n  });\n\n  it('should show API online when the health endpoint responds', async () => {\n    const fixture = TestBed.createComponent(App);\n    fixture.detectChanges();\n    httpMock.expectOne('/api/health').flush({ status: 'ok' });\n    await fixture.whenStable();\n    fixture.detectChanges();\n\n    const compiled = fixture.nativeElement as HTMLElement;\n    expect(compiled.textContent).toContain('online');\n  });\n});\n","import { Component, Signal, inject } from '@angular/core';\nimport { toSignal } from '@angular/core/rxjs-interop';\nimport { catchError, map, of } from 'rxjs';\nimport { ApiHealthService } from './core/api-health.service';\n\nexport type BackendStatus = 'loading' | 'online' | 'offline';\n\n@Component({\n  selector: 'app-root',\n  standalone: true,\n  templateUrl: './app.html',\n  styleUrl: './app.css',\n})\nexport class App {\n  private readonly apiHealth = inject(ApiHealthService);\n\n  protected readonly backendStatus: Signal<BackendStatus> = toSignal(\n    this.apiHealth.getHealth().pipe(\n      map((): BackendStatus => 'online'),\n      catchError(() => of<BackendStatus>('offline')),\n    ),\n    { initialValue: 'loading' as BackendStatus },\n  );\n}\n","import { HttpClient } from '@angular/common/http';\nimport { Injectable, inject } from '@angular/core';\nimport { Observable } from 'rxjs';\n\nexport interface HealthResponse {\n  status: string;\n}\n\n@Injectable({ providedIn: 'root' })\nexport class ApiHealthService {\n  private readonly http = inject(HttpClient);\n\n  getHealth(): Observable<HealthResponse> {\n    return this.http.get<HealthResponse>('/api/health');\n  }\n}\n","<main class=\"shell\">\n  <h1>Vantix</h1>\n  <p>Multi-tenant SaaS platform for workflows, requests, tasks and approvals.</p>\n\n  <section class=\"status\" aria-live=\"polite\">\n    <span class=\"label\">API status:</span>\n    @switch (backendStatus()) {\n      @case ('online') {\n        <span class=\"badge online\">online</span>\n      }\n      @case ('offline') {\n        <span class=\"badge offline\">offline</span>\n      }\n      @default {\n        <span class=\"badge loading\">checking…</span>\n      }\n    }\n  </section>\n\n  <p><a href=\"/api/docs\" target=\"_blank\" rel=\"noopener\">API documentation (Swagger)</a></p>\n</main>\n"],"file":"/src/app/app.spec.ts"}

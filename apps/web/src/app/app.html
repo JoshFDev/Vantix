@@ -1,0 +1,21 @@
+<main class="shell">
+  <h1>Vantix</h1>
+  <p>Multi-tenant SaaS platform for workflows, requests, tasks and approvals.</p>
+
+  <section class="status" aria-live="polite">
+    <span class="label">API status:</span>
+    @switch (backendStatus()) {
+      @case ('online') {
+        <span class="badge online">online</span>
+      }
+      @case ('offline') {
+        <span class="badge offline">offline</span>
+      }
+      @default {
+        <span class="badge loading">checking…</span>
+      }
+    }
+  </section>
+
+  <p><a href="/api/docs" target="_blank" rel="noopener">API documentation (Swagger)</a></p>
+</main>

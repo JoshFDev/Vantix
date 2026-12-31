@@ -1,0 +1,50 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  color: #1f2937;
+  background: #f9fafb;
+}
+
+.shell {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 2.5rem;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 2rem 0;
+}
+
+.badge {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.online {
+  color: #065f46;
+  background: #d1fae5;
+}
+
+.offline {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.loading {
+  color: #92400e;
+  background: #fef3c7;
+}

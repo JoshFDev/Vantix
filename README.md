@@ -36,5 +36,6 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) in E
 
 - Phase 1 (foundation): pnpm monorepo, strict TypeScript base config, `@vantix/shared`.
 - Phase 2 (API foundation): `@vantix/api` with NestJS, strict TS, env validation, Swagger, ESLint/Prettier, Jest + Supertest.
+- Phase 3 (Web foundation): `@vantix/web` with Angular 22 (standalone, Vitest), strict TS, ESLint/Prettier, dev proxy to the API and health status screen.
 
 > The project is built incrementally. Functional modules are added only after the base is validated.

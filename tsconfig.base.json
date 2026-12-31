@@ -16,10 +16,9 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "baseUrl": ".",
     "paths": {
-      "@vantix/shared": ["packages/shared/src/index.ts"],
-      "@vantix/shared/*": ["packages/shared/src/*"]
+      "@vantix/shared": ["./packages/shared/src/index.ts"],
+      "@vantix/shared/*": ["./packages/shared/src/*"]
     }
   }
 }
