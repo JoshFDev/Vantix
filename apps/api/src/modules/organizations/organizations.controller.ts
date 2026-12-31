@@ -93,6 +93,6 @@ export class OrganizationsController {
     @CurrentAuthUser() user: AuthUser,
     @Param('id', new ParseUUIDPipe()) id: string,
   ) {
-    return this.organizationsService.revokeInvitation(user.organizationId, id);
+    return this.organizationsService.revokeInvitation(user.organizationId, user.userId, id);
   }
 }

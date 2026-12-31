@@ -49,6 +49,17 @@ interface FakeInvitation {
   createdAt: Date;
 }
 
+interface FakeAuditLog {
+  id: string;
+  organizationId: string;
+  actorUserId: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  metadata: unknown;
+  createdAt: Date;
+}
+
 function uniqueError(): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
     code: 'P2002',
@@ -66,6 +77,7 @@ export class FakePrismaService {
   memberships: FakeMembership[] = [];
   refreshTokens: FakeRefreshToken[] = [];
   invitations: FakeInvitation[] = [];
+  auditLogs: FakeAuditLog[] = [];
   contextCalls: string[] = [];
 
   private currentOrganizationId: string | null = null;
@@ -393,4 +405,36 @@ export class FakePrismaService {
     }
     return result;
   }
+
+  auditLog = {
+    create: async (args: { data: Omit<FakeAuditLog, 'id' | 'createdAt'> }) => {
+      const row: FakeAuditLog = {
+        id: randomUUID(),
+        createdAt: new Date(),
+        ...args.data,
+      };
+      this.auditLogs.push(row);
+      return row;
+    },
+    findMany: async (args: {
+      where: { organizationId: string };
+      include?: { actorUser?: { select?: Record<string, boolean> } };
+      orderBy?: { createdAt?: 'desc' | 'asc' };
+      take?: number;
+    }) => {
+      let rows = this.filtered(this.auditLogs).filter(
+        (r) => r.organizationId === args.where.organizationId,
+      );
+      rows = rows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      if (args.take) rows = rows.slice(0, args.take);
+      return rows.map((row) => {
+        const result: Record<string, unknown> = { ...row };
+        if (args.include?.actorUser) {
+          const user = row.actorUserId ? this.users.find((u) => u.id === row.actorUserId) : null;
+          result.actorUser = user ? { id: user.id, email: user.email } : null;
+        }
+        return result;
+      });
+    },
+  };
 }

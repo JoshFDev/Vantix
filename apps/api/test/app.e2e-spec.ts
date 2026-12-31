@@ -283,4 +283,84 @@ describe('Vantix API (e2e)', () => {
         .expect(403);
     });
   });
+
+  describe('invitation onboarding and audit', () => {
+    it('registers a new user from invitation and records audit logs', async () => {
+      const server = app.getHttpServer();
+      const owner = await request(server)
+        .post('/api/auth/register')
+        .send({
+          email: 'owner@audit.io',
+          password: 'StrongPassword123!',
+          organizationName: 'Audit Corp',
+          organizationSlug: 'audit-corp',
+        })
+        .expect(201);
+
+      const invite = await request(server)
+        .post('/api/organizations/invitations')
+        .set('Authorization', `Bearer ${owner.body.accessToken}`)
+        .send({ email: 'newhire@audit.io', role: 'member' })
+        .expect(201);
+
+      const registered = await request(server)
+        .post('/api/auth/register-invitation')
+        .send({ token: invite.body.token, password: 'StrongPassword123!' })
+        .expect(201);
+
+      expect(registered.body.user.email).toBe('newhire@audit.io');
+      expect(registered.body.organization.id).toBe(owner.body.organization.id);
+      expect(registered.body.role).toBe('member');
+
+      const logs = await request(server)
+        .get('/api/audit/logs')
+        .set('Authorization', `Bearer ${owner.body.accessToken}`)
+        .expect(200);
+
+      const actions = logs.body.map((l: { action: string }) => l.action);
+      expect(actions).toContain('auth.register');
+      expect(actions).toContain('organization.invitation.created');
+      expect(actions).toContain('auth.register_invitation');
+
+      // member cannot read audit logs
+      await request(server)
+        .get('/api/audit/logs')
+        .set('Authorization', `Bearer ${registered.body.accessToken}`)
+        .expect(403);
+    });
+
+    it('rejects invitation registration when account already exists', async () => {
+      const server = app.getHttpServer();
+      const owner = await request(server)
+        .post('/api/auth/register')
+        .send({
+          email: 'owner2@audit.io',
+          password: 'StrongPassword123!',
+          organizationName: 'Audit2',
+          organizationSlug: 'audit-2',
+        })
+        .expect(201);
+
+      await request(server)
+        .post('/api/auth/register')
+        .send({
+          email: 'existing@audit.io',
+          password: 'StrongPassword123!',
+          organizationName: 'Existing',
+          organizationSlug: 'existing-org',
+        })
+        .expect(201);
+
+      const invite = await request(server)
+        .post('/api/organizations/invitations')
+        .set('Authorization', `Bearer ${owner.body.accessToken}`)
+        .send({ email: 'existing@audit.io', role: 'member' })
+        .expect(201);
+
+      await request(server)
+        .post('/api/auth/register-invitation')
+        .send({ token: invite.body.token, password: 'StrongPassword123!' })
+        .expect(409);
+    });
+  });
 });

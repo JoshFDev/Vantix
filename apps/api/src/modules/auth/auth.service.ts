@@ -10,12 +10,14 @@ import { JwtService } from '@nestjs/jwt';
 import { hash, verify } from 'argon2';
 import { MembershipRole, Prisma } from '@prisma/client';
 import { PrismaService, PrismaTransactionClient } from '../../infra/prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { UsersService } from '../users/users.service';
 import { AuthUser, JwtPayload } from './auth.types';
 import { AuthResponseDto } from './dto/auth-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RegisterInvitationDto } from './dto/register-invitation.dto';
 
 interface TokenPair {
   accessToken: string;
@@ -33,6 +35,7 @@ export class AuthService {
     private readonly organizations: OrganizationsService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly audit: AuditService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResponseDto> {
@@ -54,6 +57,17 @@ export class AuthService {
           },
           tx,
         );
+        await this.audit.record(
+          {
+            organizationId: organization.id,
+            actorUserId: user.id,
+            action: 'auth.register',
+            entityType: 'organization',
+            entityId: organization.id,
+            metadata: { email: user.email },
+          },
+          tx,
+        );
         return this.issueAndStoreTokens(
           {
             id: user.id,
@@ -61,7 +75,7 @@ export class AuthService {
             organizationId: organization.id,
             organizationName: organization.name,
             organizationSlug: organization.slug,
-            role: 'owner',
+            role: MembershipRole.owner,
           },
           tx,
         );
@@ -97,7 +111,7 @@ export class AuthService {
       if (!organization) {
         throw new UnauthorizedException('No active organization');
       }
-      return this.issueAndStoreTokens(
+      const response = await this.issueAndStoreTokens(
         {
           id: user.id,
           email: user.email,
@@ -108,6 +122,17 @@ export class AuthService {
         },
         tx,
       );
+      await this.audit.record(
+        {
+          organizationId: organization.id,
+          actorUserId: user.id,
+          action: 'auth.login',
+          entityType: 'user',
+          entityId: user.id,
+        },
+        tx,
+      );
+      return response;
     });
   }
 
@@ -155,12 +180,22 @@ export class AuthService {
 
   async logout(refreshToken: string, authUser: AuthUser): Promise<void> {
     const payload = await this.verifyRefreshToken(refreshToken, authUser);
-    await this.prisma.withTenant(payload.organizationId, (tx) =>
-      tx.refreshToken.updateMany({
+    await this.prisma.withTenant(payload.organizationId, async (tx) => {
+      await tx.refreshToken.updateMany({
         where: { tokenHash: this.hashToken(refreshToken), userId: payload.sub, revokedAt: null },
         data: { revokedAt: new Date() },
-      }),
-    );
+      });
+      await this.audit.record(
+        {
+          organizationId: payload.organizationId,
+          actorUserId: payload.sub,
+          action: 'auth.logout',
+          entityType: 'user',
+          entityId: payload.sub,
+        },
+        tx,
+      );
+    });
   }
 
   async me(authUser: AuthUser) {
@@ -183,6 +218,91 @@ export class AuthService {
         role: membership.role,
       };
     });
+  }
+
+  async registerWithInvitation(dto: RegisterInvitationDto): Promise<AuthResponseDto> {
+    const tokenHash = this.hashToken(dto.token);
+
+    const invitation = await this.prisma.withCrossTenant(async (tx) => {
+      return tx.organizationInvitation.findUnique({
+        where: { tokenHash },
+        include: { organization: true },
+      });
+    });
+
+    if (!invitation) {
+      throw new UnauthorizedException('Invitation not found');
+    }
+    if (invitation.revokedAt || invitation.acceptedAt || invitation.expiresAt <= new Date()) {
+      throw new UnauthorizedException('Invitation is no longer valid');
+    }
+
+    const email = invitation.email.trim().toLowerCase();
+    const passwordHash = await hash(dto.password);
+
+    try {
+      const user = await this.prisma.withCrossTenant(async (tx) => {
+        const existing = await this.users.findByEmail(email, tx);
+        if (existing) {
+          throw new ConflictException('Account already exists. Sign in and accept the invitation.');
+        }
+        return this.users.create({ email, passwordHash }, tx);
+      });
+
+      return await this.prisma.withTenant(invitation.organizationId, async (tx) => {
+        const existingMembership = await tx.membership.findUnique({
+          where: {
+            organizationId_userId: {
+              organizationId: invitation.organizationId,
+              userId: user.id,
+            },
+          },
+        });
+        if (existingMembership) {
+          throw new ConflictException('User is already a member of this organization');
+        }
+
+        await tx.membership.create({
+          data: {
+            organizationId: invitation.organizationId,
+            userId: user.id,
+            role: invitation.role,
+          },
+        });
+        await tx.organizationInvitation.update({
+          where: { id: invitation.id },
+          data: { acceptedAt: new Date() },
+        });
+        await this.audit.record(
+          {
+            organizationId: invitation.organizationId,
+            actorUserId: user.id,
+            action: 'auth.register_invitation',
+            entityType: 'user',
+            entityId: user.id,
+            metadata: { invitationId: invitation.id, email },
+          },
+          tx,
+        );
+
+        return this.issueAndStoreTokens(
+          {
+            id: user.id,
+            email: user.email,
+            organizationId: invitation.organization.id,
+            organizationName: invitation.organization.name,
+            organizationSlug: invitation.organization.slug,
+            role: invitation.role,
+          },
+          tx,
+        );
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('Account already exists. Sign in and accept the invitation.');
+      }
+      throw error;
+    }
   }
 
   async listMemberships(authUser: AuthUser) {
@@ -224,7 +344,7 @@ export class AuthService {
     });
 
     return this.prisma.withTenant(organizationId, async (tx) => {
-      return this.issueAndStoreTokens(
+      const response = await this.issueAndStoreTokens(
         {
           id: user.id,
           email: user.email,
@@ -235,6 +355,17 @@ export class AuthService {
         },
         tx,
       );
+      await this.audit.record(
+        {
+          organizationId: organization.id,
+          actorUserId: user.id,
+          action: 'auth.switch_organization',
+          entityType: 'organization',
+          entityId: organization.id,
+        },
+        tx,
+      );
+      return response;
     });
   }
 

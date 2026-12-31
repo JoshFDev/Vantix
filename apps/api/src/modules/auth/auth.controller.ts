@@ -9,6 +9,7 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -22,6 +23,7 @@ import { CurrentAuthUser } from './decorators/current-auth-user.decorator';
 import { AuthResponseDto } from './dto/auth-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RegisterInvitationDto } from './dto/register-invitation.dto';
 import { SwitchOrganizationDto } from './dto/switch-organization.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
@@ -32,12 +34,21 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register')
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @ApiCreatedResponse({ type: AuthResponseDto })
   register(@Body() dto: RegisterDto): Promise<AuthResponseDto> {
     return this.authService.register(dto);
   }
 
+  @Post('register-invitation')
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @ApiCreatedResponse({ type: AuthResponseDto })
+  registerWithInvitation(@Body() dto: RegisterInvitationDto): Promise<AuthResponseDto> {
+    return this.authService.registerWithInvitation(dto);
+  }
+
   @Post('login')
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AuthResponseDto })
   login(@Body() dto: LoginDto): Promise<AuthResponseDto> {

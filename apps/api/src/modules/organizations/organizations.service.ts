@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { MembershipRole, Prisma } from '@prisma/client';
 import { PrismaService, PrismaTransactionClient } from '../../infra/prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/auth.types';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
 
@@ -15,7 +16,10 @@ const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class OrganizationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   async createWithOwner(
     input: { id: string; name: string; slug: string; ownerId: string },
@@ -119,6 +123,17 @@ export class OrganizationsService {
         data: { role },
         include: { user: { select: { id: true, email: true, isActive: true } } },
       });
+      await this.audit.record(
+        {
+          organizationId,
+          actorUserId: actor.userId,
+          action: 'organization.member.role_updated',
+          entityType: 'membership',
+          entityId: updated.id,
+          metadata: { targetUserId, role },
+        },
+        tx,
+      );
       return {
         id: updated.id,
         role: updated.role,
@@ -149,6 +164,17 @@ export class OrganizationsService {
       }
 
       await tx.membership.delete({ where: { id: target.id } });
+      await this.audit.record(
+        {
+          organizationId,
+          actorUserId: actor.userId,
+          action: 'organization.member.removed',
+          entityType: 'membership',
+          entityId: target.id,
+          metadata: { targetUserId, removedRole: target.role },
+        },
+        tx,
+      );
       return { removed: true };
     });
   }
@@ -176,7 +202,7 @@ export class OrganizationsService {
         data: { revokedAt: new Date() },
       });
 
-      return tx.organizationInvitation.create({
+      const created = await tx.organizationInvitation.create({
         data: {
           organizationId,
           email,
@@ -186,6 +212,18 @@ export class OrganizationsService {
           expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
         },
       });
+      await this.audit.record(
+        {
+          organizationId,
+          actorUserId: invitedById,
+          action: 'organization.invitation.created',
+          entityType: 'organization_invitation',
+          entityId: created.id,
+          metadata: { email, role: dto.role },
+        },
+        tx,
+      );
+      return created;
     });
 
     return {
@@ -217,7 +255,7 @@ export class OrganizationsService {
     });
   }
 
-  async revokeInvitation(organizationId: string, invitationId: string) {
+  async revokeInvitation(organizationId: string, actorUserId: string, invitationId: string) {
     return this.prisma.withTenant(organizationId, async (tx) => {
       const invitation = await tx.organizationInvitation.findUnique({
         where: { id: invitationId },
@@ -235,6 +273,16 @@ export class OrganizationsService {
         where: { id: invitationId },
         data: { revokedAt: new Date() },
       });
+      await this.audit.record(
+        {
+          organizationId,
+          actorUserId,
+          action: 'organization.invitation.revoked',
+          entityType: 'organization_invitation',
+          entityId: invitationId,
+        },
+        tx,
+      );
       return { revoked: true };
     });
   }
@@ -294,6 +342,17 @@ export class OrganizationsService {
           where: { id: invitation.id },
           data: { acceptedAt: new Date() },
         });
+        await this.audit.record(
+          {
+            organizationId: invitation.organizationId,
+            actorUserId: authUser.userId,
+            action: 'organization.invitation.accepted',
+            entityType: 'organization_invitation',
+            entityId: invitation.id,
+            metadata: { email: authUser.email, role: membership.role },
+          },
+          tx,
+        );
         return {
           organization: invitation.organization,
           role: membership.role,
