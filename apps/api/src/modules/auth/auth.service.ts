@@ -1,9 +1,14 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { hash, verify } from 'argon2';
-import { Prisma } from '@prisma/client';
+import { MembershipRole, Prisma } from '@prisma/client';
 import { PrismaService, PrismaTransactionClient } from '../../infra/prisma/prisma.service';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { UsersService } from '../users/users.service';
@@ -180,6 +185,59 @@ export class AuthService {
     });
   }
 
+  async listMemberships(authUser: AuthUser) {
+    return this.prisma.withCrossTenant(async (tx) => {
+      const memberships = await this.organizations.listMembershipsForUser(authUser.userId, tx);
+      return memberships.map((membership) => ({
+        organization: {
+          id: membership.organization.id,
+          name: membership.organization.name,
+          slug: membership.organization.slug,
+        },
+        role: membership.role,
+        isActive: membership.organizationId === authUser.organizationId,
+      }));
+    });
+  }
+
+  async switchOrganization(authUser: AuthUser, organizationId: string): Promise<AuthResponseDto> {
+    const { user, organization, membership } = await this.prisma.withCrossTenant(async (tx) => {
+      const foundUser = await this.users.findById(authUser.userId, tx);
+      if (!foundUser || !foundUser.isActive) {
+        throw new UnauthorizedException();
+      }
+      const foundMembership = await this.organizations.findMembership(
+        authUser.userId,
+        organizationId,
+        tx,
+      );
+      if (!foundMembership) {
+        throw new ForbiddenException('You are not a member of this organization');
+      }
+      const foundOrganization = await tx.organization.findUnique({
+        where: { id: organizationId },
+      });
+      if (!foundOrganization) {
+        throw new UnauthorizedException('No active organization');
+      }
+      return { user: foundUser, organization: foundOrganization, membership: foundMembership };
+    });
+
+    return this.prisma.withTenant(organizationId, async (tx) => {
+      return this.issueAndStoreTokens(
+        {
+          id: user.id,
+          email: user.email,
+          organizationId: organization.id,
+          organizationName: organization.name,
+          organizationSlug: organization.slug,
+          role: membership.role,
+        },
+        tx,
+      );
+    });
+  }
+
   private async verifyRefreshToken(token: string, authUser: AuthUser): Promise<JwtPayload> {
     const payload = await this.jwt.verifyAsync<JwtPayload>(token, {
       secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
@@ -225,7 +283,7 @@ export class AuthService {
       organizationId: string;
       organizationName: string;
       organizationSlug: string;
-      role: string;
+      role: MembershipRole;
     },
     tx: PrismaTransactionClient,
   ): Promise<AuthResponseDto> {

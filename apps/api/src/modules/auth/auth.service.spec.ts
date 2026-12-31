@@ -7,6 +7,7 @@ import { UsersService } from '../users/users.service';
 import { FakePrismaService } from '../../../test/fake-prisma';
 import { AuthService } from './auth.service';
 import { AuthUser } from './auth.types';
+import { MembershipRole } from '@prisma/client';
 
 const TEST_CONFIG = {
   JWT_ACCESS_SECRET: 'test-access-secret-with-at-least-32-characters',
@@ -87,7 +88,7 @@ describe('AuthService', () => {
       userId: registered.user.id,
       email: registered.user.email,
       organizationId: registered.organization.id,
-      role: registered.role,
+      role: registered.role as MembershipRole,
     };
 
     const refreshed = await service.refresh(registered.refreshToken, authUser);
@@ -104,7 +105,7 @@ describe('AuthService', () => {
       userId: registered.user.id,
       email: registered.user.email,
       organizationId: registered.organization.id,
-      role: registered.role,
+      role: registered.role as MembershipRole,
     };
 
     await service.logout(registered.refreshToken, authUser);
@@ -119,7 +120,7 @@ describe('AuthService', () => {
       userId: registered.user.id,
       email: registered.user.email,
       organizationId: registered.organization.id,
-      role: registered.role,
+      role: registered.role as MembershipRole,
     };
 
     const profile = await service.me(authUser);

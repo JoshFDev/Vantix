@@ -130,4 +130,157 @@ describe('Vantix API (e2e)', () => {
       expect(response.body.path).toBe('/api/auth/register');
     });
   });
+
+  describe('organizations & RBAC', () => {
+    const owner = {
+      email: 'owner@acme.io',
+      password: 'StrongPassword123!',
+      organizationName: 'Acme Corp',
+      organizationSlug: 'acme-corp',
+    };
+    const member = {
+      email: 'member@acme.io',
+      password: 'StrongPassword123!',
+      organizationName: 'Member Space',
+      organizationSlug: 'member-space',
+    };
+
+    async function registerUser(payload: typeof owner) {
+      const res = await request(app.getHttpServer())
+        .post('/api/auth/register')
+        .send(payload)
+        .expect(201);
+      return res.body;
+    }
+
+    it('manages members, invitations and tenant switching', async () => {
+      const server = app.getHttpServer();
+      const ownerSession = await registerUser(owner);
+      const memberSession = await registerUser(member);
+
+      // Owner lists own org
+      const orgRes = await request(server)
+        .get('/api/organizations/me')
+        .set('Authorization', `Bearer ${ownerSession.accessToken}`)
+        .expect(200);
+      expect(orgRes.body.slug).toBe('acme-corp');
+
+      // Owner creates invitation for member
+      const inviteRes = await request(server)
+        .post('/api/organizations/invitations')
+        .set('Authorization', `Bearer ${ownerSession.accessToken}`)
+        .send({ email: member.email, role: 'member' })
+        .expect(201);
+      expect(inviteRes.body.token).toBeDefined();
+      expect(inviteRes.body.email).toBe(member.email);
+
+      // Member cannot create invitation in their own org? they are owner of their own org; test against acme
+      await request(server)
+        .post('/api/organizations/invitations')
+        .set('Authorization', `Bearer ${memberSession.accessToken}`)
+        .send({ email: 'x@y.io', role: 'member' })
+        .expect(201); // owner of own org, allowed
+
+      // Member accepts invitation to Acme
+      const acceptRes = await request(server)
+        .post('/api/organizations/invitations/accept')
+        .set('Authorization', `Bearer ${memberSession.accessToken}`)
+        .send({ token: inviteRes.body.token })
+        .expect(200);
+      expect(acceptRes.body.organization.slug).toBe('acme-corp');
+      expect(acceptRes.body.alreadyMember).toBe(false);
+
+      // Member can list memberships (has 2)
+      const membershipsRes = await request(server)
+        .get('/api/auth/memberships')
+        .set('Authorization', `Bearer ${memberSession.accessToken}`)
+        .expect(200);
+      expect(membershipsRes.body).toHaveLength(2);
+
+      // Member switches to Acme
+      const switched = await request(server)
+        .post('/api/auth/switch-organization')
+        .set('Authorization', `Bearer ${memberSession.accessToken}`)
+        .send({ organizationId: ownerSession.organization.id })
+        .expect(200);
+      expect(switched.body.organization.id).toBe(ownerSession.organization.id);
+      expect(switched.body.role).toBe('member');
+
+      // Owner sees both members
+      const membersRes = await request(server)
+        .get('/api/organizations/members')
+        .set('Authorization', `Bearer ${ownerSession.accessToken}`)
+        .expect(200);
+      expect(membersRes.body).toHaveLength(2);
+
+      // Member (now in acme context) cannot change roles
+      await request(server)
+        .patch(`/api/organizations/members/${ownerSession.user.id}/role`)
+        .set('Authorization', `Bearer ${switched.body.accessToken}`)
+        .send({ role: 'admin' })
+        .expect(403);
+
+      // Owner promotes member to admin
+      const promoted = await request(server)
+        .patch(`/api/organizations/members/${memberSession.user.id}/role`)
+        .set('Authorization', `Bearer ${ownerSession.accessToken}`)
+        .send({ role: 'admin' })
+        .expect(200);
+      expect(promoted.body.role).toBe('admin');
+
+      // Owner removes member
+      await request(server)
+        .delete(`/api/organizations/members/${memberSession.user.id}`)
+        .set('Authorization', `Bearer ${ownerSession.accessToken}`)
+        .expect(200);
+
+      const membersAfter = await request(server)
+        .get('/api/organizations/members')
+        .set('Authorization', `Bearer ${ownerSession.accessToken}`)
+        .expect(200);
+      expect(membersAfter.body).toHaveLength(1);
+    });
+
+    it('rejects invalid invitation acceptance and enforces role rules', async () => {
+      const server = app.getHttpServer();
+      const ownerSession = await registerUser({
+        ...owner,
+        email: 'o2@acme.io',
+        organizationSlug: 'acme-2',
+      });
+      const memberSession = await registerUser({
+        ...member,
+        email: 'm2@acme.io',
+        organizationSlug: 'member-2',
+      });
+
+      // Wrong token
+      await request(server)
+        .post('/api/organizations/invitations/accept')
+        .set('Authorization', `Bearer ${memberSession.accessToken}`)
+        .send({ token: 'invalid-token-value-1234567890' })
+        .expect(404);
+
+      // Cannot invite as owner role
+      await request(server)
+        .post('/api/organizations/invitations')
+        .set('Authorization', `Bearer ${ownerSession.accessToken}`)
+        .send({ email: memberSession.user.email, role: 'owner' })
+        .expect(400);
+
+      // Owner cannot change own role
+      await request(server)
+        .patch(`/api/organizations/members/${ownerSession.user.id}/role`)
+        .set('Authorization', `Bearer ${ownerSession.accessToken}`)
+        .send({ role: 'admin' })
+        .expect(400);
+
+      // Non-member cannot switch into org
+      await request(server)
+        .post('/api/auth/switch-organization')
+        .set('Authorization', `Bearer ${memberSession.accessToken}`)
+        .send({ organizationId: ownerSession.organization.id })
+        .expect(403);
+    });
+  });
 });

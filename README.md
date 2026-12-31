@@ -39,6 +39,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) in E
 - Phase 3 (Web foundation): `@vantix/web` with Angular 22 (standalone, Vitest), strict TS, ESLint/Prettier, dev proxy to the API and health status screen.
 - Phase 4 (Database foundation): Prisma 6 + PostgreSQL, base multi-tenant schema (`organizations`, `users`, `memberships` with `organization_id`), initial migration, `PrismaService`, `/api/health/db`, and local Docker Compose for Postgres/Redis.
 - Phase 5 (Auth & tenant isolation): JWT + Passport + Argon2, refresh-token rotation/revocation, registration/login/me/refresh/logout, `users`/`organizations`/`refresh_tokens` services, PostgreSQL RLS with transaction-local tenant context, centralized error filter, and unit/e2e tests.
+- Phase 6 (RBAC & organizations): role-based access (`owner`/`admin`/`member`), organization member management, invitation tokens (create/list/revoke/accept), tenant switching, and RLS-protected `organization_invitations`.
 
 ## Local development
 

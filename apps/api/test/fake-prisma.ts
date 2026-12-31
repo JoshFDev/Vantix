@@ -1,4 +1,5 @@
-import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { MembershipRole, Prisma } from '@prisma/client';
 
 interface FakeUser {
   id: string;
@@ -21,7 +22,7 @@ interface FakeMembership {
   id: string;
   organizationId: string;
   userId: string;
-  role: string;
+  role: MembershipRole;
   createdAt: Date;
 }
 
@@ -35,6 +36,19 @@ interface FakeRefreshToken {
   createdAt: Date;
 }
 
+interface FakeInvitation {
+  id: string;
+  organizationId: string;
+  email: string;
+  role: MembershipRole;
+  tokenHash: string;
+  invitedById: string;
+  expiresAt: Date;
+  acceptedAt: Date | null;
+  revokedAt: Date | null;
+  createdAt: Date;
+}
+
 function uniqueError(): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
     code: 'P2002',
@@ -43,14 +57,15 @@ function uniqueError(): Prisma.PrismaClientKnownRequestError {
 }
 
 /**
- * In-memory PrismaService double for auth tests. Simulates tenant isolation
- * using the same transaction-local context that the PostgreSQL RLS policies use.
+ * In-memory PrismaService double for tests. Simulates tenant isolation using the
+ * same transaction-local context model as the PostgreSQL RLS policies.
  */
 export class FakePrismaService {
   users: FakeUser[] = [];
   organizations: FakeOrganization[] = [];
   memberships: FakeMembership[] = [];
   refreshTokens: FakeRefreshToken[] = [];
+  invitations: FakeInvitation[] = [];
   contextCalls: string[] = [];
 
   private currentOrganizationId: string | null = null;
@@ -64,6 +79,17 @@ export class FakePrismaService {
     if (this.allowCrossTenant || !this.currentOrganizationId) return row;
     const tenantColumn = isOrganization ? row.id : row.organizationId;
     return tenantColumn === this.currentOrganizationId ? row : null;
+  }
+
+  private filtered<T extends { organizationId?: string; id?: string }>(
+    rows: T[],
+    isOrganization = false,
+  ): T[] {
+    if (this.allowCrossTenant || !this.currentOrganizationId) return rows;
+    return rows.filter((row) => {
+      const tenantColumn = isOrganization ? row.id : row.organizationId;
+      return tenantColumn === this.currentOrganizationId;
+    });
   }
 
   async $connect(): Promise<void> {}
@@ -114,7 +140,7 @@ export class FakePrismaService {
       if (this.users.some((u) => u.email === args.data.email)) throw uniqueError();
       const now = new Date();
       const user: FakeUser = {
-        id: `user-${this.users.length + 1}`,
+        id: randomUUID(),
         email: args.data.email,
         passwordHash: args.data.passwordHash,
         isActive: true,
@@ -150,9 +176,18 @@ export class FakePrismaService {
   };
 
   membership = {
-    create: async (args: { data: { organizationId: string; userId: string; role: string } }) => {
+    create: async (args: {
+      data: { organizationId: string; userId: string; role: MembershipRole };
+    }) => {
+      if (
+        this.memberships.some(
+          (m) => m.organizationId === args.data.organizationId && m.userId === args.data.userId,
+        )
+      ) {
+        throw uniqueError();
+      }
       const membership: FakeMembership = {
-        id: `membership-${this.memberships.length + 1}`,
+        id: randomUUID(),
         ...args.data,
         createdAt: new Date(),
       };
@@ -161,30 +196,86 @@ export class FakePrismaService {
     },
     findUnique: async (args: {
       where: { organizationId_userId: { organizationId: string; userId: string } };
+      include?: { user?: { select?: Record<string, boolean> } };
     }) => {
       const { organizationId, userId } = args.where.organizationId_userId;
-      return this.isolated(
+      const row = this.isolated(
         this.memberships.find((m) => m.organizationId === organizationId && m.userId === userId),
       );
+      if (!row) return null;
+      return this.withMembershipInclude(row, args.include);
     },
-    findFirst: async (args: { where: { userId: string } }) =>
-      this.isolated(this.memberships.find((m) => m.userId === args.where.userId) ?? undefined),
+    findFirst: async (args: {
+      where: { userId?: string; organizationId?: string; user?: { email?: string } };
+      orderBy?: { createdAt?: 'asc' | 'desc' };
+    }) => {
+      const rows = this.filtered(this.memberships).filter((m) => {
+        if (args.where.userId && m.userId !== args.where.userId) return false;
+        if (args.where.organizationId && m.organizationId !== args.where.organizationId)
+          return false;
+        if (args.where.user?.email) {
+          const user = this.users.find((u) => u.id === m.userId);
+          if (user?.email !== args.where.user.email) return false;
+        }
+        return true;
+      });
+      return rows[0] ?? null;
+    },
+    findMany: async (args: {
+      where: { userId?: string; organizationId?: string };
+      include?: { organization?: boolean; user?: { select?: Record<string, boolean> } };
+      orderBy?: { createdAt?: 'asc' | 'desc' };
+    }) => {
+      const rows = this.filtered(this.memberships).filter((m) => {
+        if (args.where.userId && m.userId !== args.where.userId) return false;
+        if (args.where.organizationId && m.organizationId !== args.where.organizationId)
+          return false;
+        return true;
+      });
+      return rows.map((row) => this.withMembershipInclude(row, args.include));
+    },
+    update: async (args: {
+      where: { id: string };
+      data: { role: MembershipRole };
+      include?: { user?: { select?: Record<string, boolean> } };
+    }) => {
+      const row = this.memberships.find((m) => m.id === args.where.id);
+      if (!row) throw new Error('Membership not found');
+      row.role = args.data.role;
+      return this.withMembershipInclude(row, args.include);
+    },
+    delete: async (args: { where: { id: string } }) => {
+      const index = this.memberships.findIndex((m) => m.id === args.where.id);
+      if (index === -1) throw new Error('Membership not found');
+      const [row] = this.memberships.splice(index, 1);
+      return row;
+    },
   };
+
+  private withMembershipInclude(
+    row: FakeMembership,
+    include?: { organization?: boolean; user?: { select?: Record<string, boolean> } },
+  ) {
+    const result: Record<string, unknown> = { ...row };
+    if (include?.organization) {
+      result.organization = this.organizations.find((o) => o.id === row.organizationId) ?? null;
+    }
+    if (include?.user) {
+      const user = this.users.find((u) => u.id === row.userId);
+      result.user = user ? { id: user.id, email: user.email, isActive: user.isActive } : null;
+    }
+    return result;
+  }
 
   refreshToken = {
     create: async (args: {
-      data: {
-        userId: string;
-        organizationId: string;
-        tokenHash: string;
-        expiresAt: Date;
-      };
+      data: { userId: string; organizationId: string; tokenHash: string; expiresAt: Date };
     }) => {
       if (this.refreshTokens.some((t) => t.tokenHash === args.data.tokenHash)) {
         throw uniqueError();
       }
       const token: FakeRefreshToken = {
-        id: `refresh-${this.refreshTokens.length + 1}`,
+        id: randomUUID(),
         revokedAt: null,
         createdAt: new Date(),
         ...args.data,
@@ -223,4 +314,83 @@ export class FakePrismaService {
       return { count };
     },
   };
+
+  organizationInvitation = {
+    create: async (args: {
+      data: Omit<FakeInvitation, 'id' | 'createdAt' | 'acceptedAt' | 'revokedAt'>;
+    }) => {
+      if (this.invitations.some((i) => i.tokenHash === args.data.tokenHash)) throw uniqueError();
+      const invitation: FakeInvitation = {
+        id: randomUUID(),
+        createdAt: new Date(),
+        acceptedAt: null,
+        revokedAt: null,
+        ...args.data,
+      };
+      this.invitations.push(invitation);
+      return invitation;
+    },
+    findUnique: async (args: {
+      where: { id?: string; tokenHash?: string };
+      include?: { organization?: boolean; invitedBy?: { select?: Record<string, boolean> } };
+    }) => {
+      const row = this.isolated(
+        this.invitations.find(
+          (i) =>
+            (args.where.id !== undefined && i.id === args.where.id) ||
+            (args.where.tokenHash !== undefined && i.tokenHash === args.where.tokenHash),
+        ),
+      );
+      if (!row) return null;
+      return this.withInvitationInclude(row, args.include);
+    },
+    findMany: async (args: {
+      where: { organizationId: string };
+      include?: { invitedBy?: { select?: Record<string, boolean> } };
+      orderBy?: { createdAt?: 'desc' | 'asc' };
+    }) => {
+      const rows = this.filtered(this.invitations).filter(
+        (i) => i.organizationId === args.where.organizationId,
+      );
+      return rows.map((row) => this.withInvitationInclude(row, args.include));
+    },
+    update: async (args: {
+      where: { id: string };
+      data: { acceptedAt?: Date; revokedAt?: Date };
+    }) => {
+      const row = this.invitations.find((i) => i.id === args.where.id);
+      if (!row) throw new Error('Invitation not found');
+      Object.assign(row, args.data);
+      return row;
+    },
+    updateMany: async (args: {
+      where: { organizationId: string; email: string; acceptedAt: null; revokedAt: null };
+      data: { revokedAt: Date };
+    }) => {
+      const rows = this.filtered(this.invitations).filter(
+        (i) =>
+          i.organizationId === args.where.organizationId &&
+          i.email === args.where.email &&
+          i.acceptedAt === null &&
+          i.revokedAt === null,
+      );
+      rows.forEach((r) => (r.revokedAt = args.data.revokedAt));
+      return { count: rows.length };
+    },
+  };
+
+  private withInvitationInclude(
+    row: FakeInvitation,
+    include?: { organization?: boolean; invitedBy?: { select?: Record<string, boolean> } },
+  ) {
+    const result: Record<string, unknown> = { ...row };
+    if (include?.organization) {
+      result.organization = this.organizations.find((o) => o.id === row.organizationId) ?? null;
+    }
+    if (include?.invitedBy) {
+      const user = this.users.find((u) => u.id === row.invitedById);
+      result.invitedBy = user ? { id: user.id, email: user.email } : null;
+    }
+    return result;
+  }
 }

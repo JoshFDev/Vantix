@@ -22,6 +22,7 @@ import { CurrentAuthUser } from './decorators/current-auth-user.decorator';
 import { AuthResponseDto } from './dto/auth-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { SwitchOrganizationDto } from './dto/switch-organization.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
 
@@ -72,6 +73,26 @@ export class AuthController {
   @ApiBearerAuth()
   me(@CurrentAuthUser() user: AuthUser) {
     return this.authService.me(user);
+  }
+
+  @Get('memberships')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOkResponse({ description: 'List memberships for the authenticated user' })
+  listMemberships(@CurrentAuthUser() user: AuthUser) {
+    return this.authService.listMemberships(user);
+  }
+
+  @Post('switch-organization')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOkResponse({ type: AuthResponseDto })
+  switchOrganization(
+    @CurrentAuthUser() user: AuthUser,
+    @Body() dto: SwitchOrganizationDto,
+  ): Promise<AuthResponseDto> {
+    return this.authService.switchOrganization(user, dto.organizationId);
   }
 
   private extractToken(authorization: string): string {
